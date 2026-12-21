@@ -19,7 +19,7 @@ class MainActivity:Activity(){
  lateinit var lcd:TextView; lateinit var list:ListView; lateinit var seek:SeekBar; lateinit var web:WebView
  lateinit var panelMp3:LinearLayout; lateinit var panelYt:LinearLayout; lateinit var panelEq:LinearLayout
  val sliders=mutableListOf<SeekBar>(); val handler=Handler(Looper.getMainLooper())
- val green=Color.parseColor("#00FF66"); val gold=Color.parseColor("#FFCC00")
+ var green=Color.parseColor("#00FF66"); var gold=Color.parseColor("#FFCC00")
  fun tv(t:String,c:Int=Color.WHITE,s:Float=14f)=TextView(this).apply{text=t;setTextColor(c);textSize=s;typeface=Typeface.MONOSPACE}
  fun btn(t:String,fn:()->Unit)=Button(this).apply{text=t;setTextColor(green);setBackgroundColor(Color.parseColor("#3A3A3A"));typeface=Typeface.MONOSPACE;setOnClickListener{fn()}}
  override fun onCreate(b:Bundle?){super.onCreate(b)
@@ -92,6 +92,14 @@ class MainActivity:Activity(){
   extra("BASS BOOST"){try{bass?.setStrength(it.toShort())}catch(e:Exception){}}
   extra("SURROUND"){try{virt?.setStrength(it.toShort())}catch(e:Exception){}}
   extra("PREAMP / LOUDNESS"){try{loud?.setTargetGain(it-300)}catch(e:Exception){}}
+  panelEq.addView(tv("🎨 ธีม / THEME",gold,16f))
+  val themes=listOf("Winamp เขียว" to ("#00FF66" to "#FFCC00"),"ทอง Hi-Fi" to ("#FFCC00" to "#FFF2B0"),"นีออนม่วง" to ("#CC66FF" to "#FF66CC"),"แดงไฟ" to ("#FF3333" to "#FF9900"),"น้ำแข็ง" to ("#33CCFF" to "#FFFFFF"),"ชมพู" to ("#FF66AA" to "#FFCCDD"))
+  var rowT=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+  themes.forEachIndexed{i,(n,c)->if(i==3){panelEq.addView(rowT);rowT=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}}
+   rowT.addView(btn(n){prefs().edit().putString("themeAccent",c.first).putString("themeGold",c.second).apply();recreate()},LinearLayout.LayoutParams(0,-2,1f))}
+  panelEq.addView(rowT)
+  panelEq.addView(btn("📥 โหลดธีมจากไฟล์ (.json)"){val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="*/*";addCategory(Intent.CATEGORY_OPENABLE)};startActivityForResult(i,9)})
+  panelEq.addView(tv("ไฟล์ธีมตัวอย่าง: {\"accent\":\"#00FF66\",\"gold\":\"#FFCC00\"}",Color.GRAY,11f))
   panelEq.addView(tv("หมายเหตุ: EQ ปรับเพลง MP3 ในแอปได้ละเอียด ส่วนเสียง YouTube Android ไม่ยอมให้แอปอื่นแตะ EQ โดยตรง",Color.GRAY,12f))
  }
  fun nameOf(u:Uri):String{var n="เพลง";contentResolver.query(u,null,null,null,null)?.use{c->if(c.moveToFirst()){val i=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(i>=0)n=c.getString(i)}};return n}
