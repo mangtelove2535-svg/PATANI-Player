@@ -146,7 +146,7 @@ class MainActivity:Activity(){
   fun extra(name:String,key:String,def:Int,fn:(Int)->Unit){panelEq.addView(tv(name,gold));panelEq.addView(SeekBar(this).apply{max=1000;progress=prefs().getInt(key,def);setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{override fun onProgressChanged(s:SeekBar?,p:Int,u:Boolean){fn(p);if(u)prefs().edit().putInt(key,p).apply()};override fun onStartTrackingTouch(s:SeekBar?){};override fun onStopTrackingTouch(s:SeekBar?){}})})}
   extra("BASS BOOST","bass",500){try{bass?.setStrength(it.toShort())}catch(e:Exception){}}
   extra("SURROUND","virt",500){try{virt?.setStrength(it.toShort())}catch(e:Exception){}}
-  extra("PREAMP / LOUDNESS","loud",500){try{loud?.setTargetGain(it-300);prefs().edit().putInt("loud",it-300).apply()catch(e:Exception){}}
+  extra("PREAMP / LOUDNESS","loud",500){try{loud?.setTargetGain(it-300);prefs().edit().putInt("loud",it-300).apply()}catch(e:Exception){}}
   panelEq.addView(tv("REVERB เสียงก้อง",gold))
   val rowR=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
   listOf("ปิด" to 0,"ห้องเล็ก" to 1,"ห้องใหญ่" to 2,"ฮอลล์" to 3,"โบสถ์" to 5,"ถ้ำ" to 6).forEach{(n,v)->rowR.addView(btn(n){try{reverb?.preset=v.toShort()}catch(e:Exception){};prefs().edit().putInt("reverb",v).apply()},LinearLayout.LayoutParams(0,-2,1f))}
