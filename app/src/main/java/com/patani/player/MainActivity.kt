@@ -6,12 +6,23 @@ import android.os.Bundle
 import android.webkit.*
 class MainActivity:Activity(){
  var fileCb:ValueCallback<Array<Uri>>?=null
- override fun onCreate(b:Bundle?){super.onCreate(b)
-  val web=WebView(this)
+ lateinit var web:WebView
+ companion object{var instance:MainActivity?=null}
+ fun js(code:String){runOnUiThread{web.evaluateJavascript(code,null)}}
+ inner class Bridge{
+  @JavascriptInterface fun nowPlaying(title:String,playing:Boolean){
+   getSharedPreferences("p",MODE_PRIVATE).edit().putString("title",title).putBoolean("playing",playing).apply()
+   PataniWidget.refresh(this@MainActivity)
+   val i=Intent(this@MainActivity,PlayerService::class.java).apply{action="UPDATE";putExtra("title",title);putExtra("playing",playing)}
+   try{startForegroundService(i)}catch(e:Exception){try{startService(i)}catch(e2:Exception){}}}}
+ override fun onCreate(b:Bundle?){super.onCreate(b);instance=this
+  try{requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),5)}catch(e:Exception){}
+  web=WebView(this)
   web.settings.javaScriptEnabled=true
   web.settings.domStorageEnabled=true
   web.settings.mediaPlaybackRequiresUserGesture=false
   web.settings.allowFileAccess=true
+  web.addJavascriptInterface(Bridge(),"Android")
   web.webChromeClient=object:WebChromeClient(){
    override fun onShowFileChooser(w:WebView?,cb:ValueCallback<Array<Uri>>?,params:FileChooserParams?):Boolean{
     fileCb?.onReceiveValue(null);fileCb=cb
@@ -20,7 +31,8 @@ class MainActivity:Activity(){
   web.webViewClient=WebViewClient()
   setContentView(web)
   web.loadUrl("file:///android_asset/studio.html")}
- override fun onActivityResult(r:Int,res:Int,data:Intent?){super.onActivityResult(r,res,data)
+ override fun onPause(){super.onPause()} // ไม่หยุด WebView เพลงเล่นพื้นหลังต่อ
+ override fun onActivityResult(r:Int,res:Int,data:Intent?){super.onActivityResult(r,[STRIPPED]
   if(r==42){val uris=mutableListOf<Uri>()
    data?.clipData?.let{c->for(i in 0 until c.itemCount)uris.add(c.getItemAt(i).uri)}
    if(uris.isEmpty())data?.data?.let{uris.add(it)}

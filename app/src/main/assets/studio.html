@@ -18,9 +18,32 @@ input[type=range]{accent-color:#00e5ff;width:100%}
 #list div{padding:11px;border-bottom:1px solid #262b36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list div.on{color:#00e5ff;background:#00e5ff14;border-radius:10px}
 small{color:#94a3b8}.amber{color:#ffab00}
+
+:root{--bg:#0d0f12;--card:rgba(20,23,29,.92);--line:#262b36;--acc:#00e5ff;--acc2:#ffab00;--txt:#e2e8f0;--sub:#94a3b8}
+body[data-t="A"]{--bg:#06121e;--card:rgba(10,26,38,.95);--line:#1d3a4a;--acc:#2dd4bf;--acc2:#ff8a1e}
+body[data-t="B"]{--bg:#0a0703;--card:rgba(28,20,8,.95);--line:#4a3512;--acc:#e8b84b;--acc2:#ffd98a}
+body[data-t="C"]{--bg:#0b0618;--card:rgba(27,16,51,.95);--line:#3b1d6e;--acc:#22d3ee;--acc2:#b45cff}
+body[data-t="D"]{--bg:#fff8ef;--card:#ffffff;--line:#e8d9c4;--acc:#ff7a1a;--acc2:#14b8a6;--txt:#1e2a33;--sub:#64748b}
+body[data-t="E"]{--bg:#07140e;--card:rgba(16,36,26,.95);--line:#1f4a33;--acc:#3ddcb4;--acc2:#ff8a1e}
+body{background:var(--bg);color:var(--txt)}
+.card{background:var(--card);border-color:var(--line)}
+button{background:linear-gradient(180deg,#2a3140,#14171d);border:1px solid var(--line);box-shadow:0 4px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.15);font-weight:600}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+#play{background:radial-gradient(circle at 35% 30%,#fff8,var(--acc) 45%,#0006);box-shadow:0 6px 0 rgba(0,0,0,.5),0 0 22px var(--acc)}
+.badge{color:var(--acc);border-color:var(--acc)}
+.band b{color:var(--acc)}input[type=range]{accent-color:var(--acc)}
+.preset.on{background:var(--acc)}
+#list div.on{color:var(--acc)}
+.tbtn{width:44px;height:36px;border-radius:10px;font-weight:800}
 </style></head><body>
 <div class="card row"><div><h1>🎚️ PATANI PLAYER <span class="badge">STUDIO HI-FI</span></h1><small>Web Audio • 10-Band Equalizer • ค่า EQ จำอัตโนมัติ</small></div>
-<button onclick="document.getElementById('file').click()">📂 เพิ่มไฟล์เพลง</button>
+<div class="row" style="justify-content:flex-start;gap:6px">
+<button class="tbtn" onclick="setTheme('A')" style="background:#0a2a3a;color:#2dd4bf">A</button>
+<button class="tbtn" onclick="setTheme('B')" style="background:#1c1408;color:#e8b84b">B</button>
+<button class="tbtn" onclick="setTheme('C')" style="background:#1b1033;color:#b45cff">C</button>
+<button class="tbtn" onclick="setTheme('D')" style="background:#fff8ef;color:#ff7a1a">D</button>
+<button class="tbtn" onclick="setTheme('E')" style="background:#10241a;color:#3ddcb4">E</button>
+<button onclick="document.getElementById('file').click()">📂 เพิ่มไฟล์เพลง</button></div>
 <input id="file" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden></div>
 
 <div class="card">
@@ -28,7 +51,7 @@ small{color:#94a3b8}.amber{color:#ffab00}
 <div style="min-width:0;flex:1"><div id="title" style="font-size:19px;font-weight:700;color:#fff">ยังไม่ได้เลือกเพลง</div>
 <small id="meta">กด เพิ่มไฟล์เพลง เลือก MP3 ในเครื่องได้หลายไฟล์</small>
 <div style="margin-top:8px"><span class="badge" id="eqstate">EQ เปิดอยู่</span> <span class="badge" style="color:#ffab00;border-color:#ffab0055" id="speedbadge">1.00x</span></div></div></div>
-<canvas id="viz" width="900" height="300" style="margin-top:14px"></canvas>
+<canvas id="viz" width="480" height="160" style="margin-top:14px"></canvas>
 <div class="row"><small id="cur">00:00</small><small>31Hz — 16kHz</small><small id="dur">00:00</small></div>
 <input id="seek" type="range" min="0" max="100" value="0" step="0.1">
 <div class="row" style="justify-content:center">
@@ -61,13 +84,13 @@ document.querySelectorAll('#eq input').forEach(el=>el.oninput=()=>{let i=+el.dat
 $('presets').innerHTML=Object.keys(presets).map(n=>`<button class="preset" data-n="${n}">${n}</button>`).join('');
 document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{gains=[...presets[b.dataset.n]];save();buildEqUI();applyEq()});}
 function initAudio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();src=ctx.createMediaElementSource(audio);
-pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=256;
+pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=128;
 let node=src;filters=freqs.map((f,i)=>{let fl=ctx.createBiquadFilter();fl.type=i==0?'lowshelf':i==9?'highshelf':'peaking';fl.frequency.value=f;fl.Q.value=1.1;fl.gain.value=bypass?0:gains[i];node.connect(fl);node=fl;return fl});
 node.connect(pre);if(pan){pre.connect(pan);pan.connect(analyser)}else pre.connect(analyser);analyser.connect(ctx.destination);draw()}
 function applyEq(){filters.forEach((f,i)=>f.gain.value=bypass?0:gains[i])}
-function draw(){requestAnimationFrame(draw);let c=$('viz'),g=c.getContext('2d');g.fillStyle='#05070a';g.fillRect(0,0,c.width,c.height);if(!analyser)return;
-let d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);let n=48,w=c.width/n;
-for(let i=0;i<n;i++){let v=d[Math.floor(i*d.length/n*0.75)]/255,h=v*(c.height-20);g.fillStyle=v>.75?'#ffab00':'#00e5ff';g.shadowColor=g.fillStyle;g.shadowBlur=12;g.fillRect(i*w+3,c.height-h,w-6,h)}}
+let frame=0;function draw(){requestAnimationFrame(draw);if(++frame%2)return;let c=$('viz'),g=c.getContext('2d');g.fillStyle='#05070a';g.fillRect(0,0,c.width,c.height);if(!analyser)return;
+let d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);let n=32,w=c.width/n;
+for(let i=0;i<n;i++){let v=d[Math.floor(i*d.length/n*0.75)]/255,h=v*(c.height-20);g.fillStyle=v>.75?'#ffab00':'#00e5ff';g.fillRect(i*w+3,c.height-h,w-6,h)}}
 function fmt(s){if(!isFinite(s))return'00:00';s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function renderList(){$('count').textContent=songs.length?('• '+songs.length+' เพลง'):'';
 $('list').innerHTML=songs.length?songs.map((s,i)=>`<div class="${i==idx?'on':''}" onclick="play(${i})">${i==idx?'▶':'♪'} ${s.name}</div>`).join(''):'<small>ยังไม่มีเพลง</small>'}
@@ -76,8 +99,8 @@ audio.src=songs[idx].url;$('title').textContent=songs[idx].name.replace(/\.[^.]+
 audio.play();renderList()};
 $('file').onchange=e=>{[...e.target.files].forEach(f=>songs.push({name:f.name,url:URL.createObjectURL(f)}));renderList();if(idx<0&&songs.length)play(0)};
 $('play').onclick=()=>{if(!songs.length){$('file').click();return}initAudio();ctx.resume();audio.paused?audio.play():audio.pause()};
-audio.onplay=()=>{$('play').textContent='⏸';$('disc').style.animationPlayState='running'};
-audio.onpause=()=>{$('play').textContent='▶';$('disc').style.animationPlayState='paused'};
+audio.onplay=()=>{try{Android.nowPlaying($('title').textContent,true)}catch(e){}$('play').textContent='⏸';$('disc').style.animationPlayState='running'};
+audio.onpause=()=>{try{Android.nowPlaying($('title').textContent,false)}catch(e){}$('play').textContent='▶';$('disc').style.animationPlayState='paused'};
 audio.onended=()=>{if(repeat==2)play(idx);else if(shuffle)play(Math.floor(Math.random()*songs.length));else if(idx<songs.length-1||repeat==1)play(idx+1)};
 $('next').onclick=()=>play(shuffle?Math.floor(Math.random()*songs.length):idx+1);
 $('prev').onclick=()=>play(idx-1);
@@ -91,5 +114,8 @@ $('bypass').onclick=()=>{bypass=!bypass;applyEq();$('bypass').textContent=bypass
 $('preamp').oninput=()=>{initAudio();pre.gain.value=Math.pow(10,$('preamp').value/20)};
 $('bal').oninput=()=>{initAudio();if(pan)pan.pan.value=$('bal').value};
 $('speed').oninput=()=>{audio.playbackRate=$('speed').value;$('speedbadge').textContent=(+$('speed').value).toFixed(2)+'x'};
+function setTheme(t){document.body.dataset.t=t;localStorage.setItem('pataniTheme',t)}
+setTheme(localStorage.getItem('pataniTheme')||'A');
+window.togglePlay=()=>$('play').click();window.nextSong=()=>$('next').click();window.prevSong=()=>$('prev').click();
 buildEqUI();draw();
 </script></body></html>
