@@ -32,7 +32,7 @@ class MainActivity:Activity(){
   setContentView(web)
   web.loadUrl("file:///android_asset/studio.html")}
  override fun onPause(){super.onPause()} // ไม่หยุด WebView เพลงเล่นพื้นหลังต่อ
- override fun onActivityResult(r:Int,res:Int,data:Intent?){super.onActivityResult(r,res,data
+ override fun onActivityResult(r:Int,res:Int,data:Intent?){super.onActivityResult(r,res,data)
   if(r==42){val uris=mutableListOf<Uri>()
    data?.clipData?.let{c->for(i in 0 until c.itemCount)uris.add(c.getItemAt(i).uri)}
    if(uris.isEmpty())data?.data?.let{uris.add(it)}
