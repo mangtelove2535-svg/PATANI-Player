@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PATANI Studio Hi-Fi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#e2e8f0;font-family:sans-serif;padding:14px;background-image:radial-gradient(circle at 15% 40%,rgba(0,229,255,.08),transparent 35%),radial-gradient(circle at 85% 20%,rgba(255,171,0,.08),transparent 35%)}
+.card{background:rgba(20,23,29,.92);border:1px solid #262b36;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+h1{font-size:20px;margin:0;color:#fff}.badge{font-size:10px;color:#00e5ff;border:1px solid #00e5ff55;border-radius:99px;padding:2px 8px}
+button{background:#1b1f27;color:#fff;border:1px solid #262b36;border-radius:12px;padding:10px 14px;font-size:14px}button:active{transform:scale(.96)}
+#play{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#0891b2);color:#04121a;font-size:24px;box-shadow:0 0 18px rgba(0,229,255,.5)}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#disc{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#ffab00 0 18%,#1e293b 19% 45%,#090d16 70%);border:2px solid #334155;animation:spin 14s linear infinite;animation-play-state:paused;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+canvas{width:100%;height:150px;background:#0009;border:1px solid #262b36;border-radius:14px}
+input[type=range]{accent-color:#00e5ff;width:100%}
+#eq{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.band{text-align:center;font-size:11px;color:#94a3b8}.band input{writing-mode:vertical-lr;direction:rtl;height:150px;width:28px;accent-color:#00e5ff}
+.band b{display:block;color:#00e5ff;font-size:11px}
+.preset{padding:7px 11px;border-radius:99px;font-size:12px}.preset.on{background:#00e5ff;color:#04121a;font-weight:700}
+#list div{padding:11px;border-bottom:1px solid #262b36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list div.on{color:#00e5ff;background:#00e5ff14;border-radius:10px}
+small{color:#94a3b8}.amber{color:#ffab00}
+</style></head><body>
+<div class="card row"><div><h1>🎚️ PATANI PLAYER <span class="badge">STUDIO HI-FI</span></h1><small>Web Audio • 10-Band Equalizer • ค่า EQ จำอัตโนมัติ</small></div>
+<button onclick="document.getElementById('file').click()">📂 เพิ่มไฟล์เพลง</button>
+<input id="file" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden></div>
+
+<div class="card">
+<div class="row" style="justify-content:flex-start"><div id="disc"></div>
+<div style="min-width:0;flex:1"><div id="title" style="font-size:19px;font-weight:700;color:#fff">ยังไม่ได้เลือกเพลง</div>
+<small id="meta">กด เพิ่มไฟล์เพลง เลือก MP3 ในเครื่องได้หลายไฟล์</small>
+<div style="margin-top:8px"><span class="badge" id="eqstate">EQ เปิดอยู่</span> <span class="badge" style="color:#ffab00;border-color:#ffab0055" id="speedbadge">1.00x</span></div></div></div>
+<canvas id="viz" width="900" height="300" style="margin-top:14px"></canvas>
+<div class="row"><small id="cur">00:00</small><small>31Hz — 16kHz</small><small id="dur">00:00</small></div>
+<input id="seek" type="range" min="0" max="100" value="0" step="0.1">
+<div class="row" style="justify-content:center">
+<button id="shuffle">🔀</button><button id="prev">⏮</button><button id="play">▶</button><button id="next">⏭</button><button id="repeat">🔁</button></div>
+<div class="row"><span>🔊</span><input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" style="flex:1"><b id="volv">80%</b></div>
+</div>
+
+<div class="card">
+<div class="row"><div><b style="color:#fff;font-size:17px">Equalizer 10 แบนด์</b><br><small>±12dB • ปรับแล้วบันทึกทันที เปลี่ยนเพลงไม่รีเซ็ต</small></div>
+<div><button id="reset">↺ รีเซ็ต</button> <button id="bypass" style="color:#00e676">EQ: เปิดอยู่</button></div></div>
+<div id="presets" class="row" style="justify-content:flex-start;margin:12px 0"></div>
+<div id="eq"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px">
+<label><small>PREAMP</small><input id="preamp" type="range" min="-12" max="12" step="0.5" value="0"></label>
+<label><small>BALANCE L/R</small><input id="bal" type="range" min="-1" max="1" step="0.05" value="0"></label>
+<label><small>ความเร็ว</small><input id="speed" type="range" min="0.5" max="1.5" step="0.05" value="1"></label></div>
+</div>
+
+<div class="card"><b style="color:#fff">เพลย์ลิสต์</b> <small id="count"></small><div id="list"><small>ยังไม่มีเพลง</small></div></div>
+<audio id="audio"></audio>
+<script>
+const $=id=>document.getElementById(id),audio=$('audio');
+let songs=[],idx=-1,shuffle=false,repeat=0,ctx,src,filters=[],analyser,pre,pan,bypass=false;
+const freqs=[31,62,125,250,500,1000,2000,4000,8000,16000];
+let gains=JSON.parse(localStorage.getItem('pataniEq10')||'[0,0,0,0,0,0,0,0,0,0]');
+const presets={FLAT:[0,0,0,0,0,0,0,0,0,0],ROCK:[6,4,2,0,-1,1,3,5,6,6],POP:[-1,2,4,5,4,2,0,1,3,4],BASS:[9,8,6,3,0,0,0,0,0,0],VOCAL:[-3,-2,0,3,6,6,5,3,1,0],PATANI:[7,6,4,2,3,5,4,3,5,6]};
+function save(){localStorage.setItem('pataniEq10',JSON.stringify(gains))}
+function buildEqUI(){$('eq').innerHTML=freqs.map((f,i)=>`<div class="band"><b id="gv${i}">${gains[i]>0?'+':''}${gains[i]}dB</b><input type="range" min="-12" max="12" step="0.5" value="${gains[i]}" data-i="${i}"><div>${f>=1000?(f/1000)+'k':f}Hz</div></div>`).join('');
+document.querySelectorAll('#eq input').forEach(el=>el.oninput=()=>{let i=+el.dataset.i;gains[i]=+el.value;$('gv'+i).textContent=(gains[i]>0?'+':'')+gains[i]+'dB';save();applyEq()});
+$('presets').innerHTML=Object.keys(presets).map(n=>`<button class="preset" data-n="${n}">${n}</button>`).join('');
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{gains=[...presets[b.dataset.n]];save();buildEqUI();applyEq()});}
+function initAudio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();src=ctx.createMediaElementSource(audio);
+pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=256;
+let node=src;filters=freqs.map((f,i)=>{let fl=ctx.createBiquadFilter();fl.type=i==0?'lowshelf':i==9?'highshelf':'peaking';fl.frequency.value=f;fl.Q.value=1.1;fl.gain.value=bypass?0:gains[i];node.connect(fl);node=fl;return fl});
+node.connect(pre);if(pan){pre.connect(pan);pan.connect(analyser)}else pre.connect(analyser);analyser.connect(ctx.destination);draw()}
+function applyEq(){filters.forEach((f,i)=>f.gain.value=bypass?0:gains[i])}
+function draw(){requestAnimationFrame(draw);let c=$('viz'),g=c.getContext('2d');g.fillStyle='#05070a';g.fillRect(0,0,c.width,c.height);if(!analyser)return;
+let d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);let n=48,w=c.width/n;
+for(let i=0;i<n;i++){let v=d[Math.floor(i*d.length/n*0.75)]/255,h=v*(c.height-20);g.fillStyle=v>.75?'#ffab00':'#00e5ff';g.shadowColor=g.fillStyle;g.shadowBlur=12;g.fillRect(i*w+3,c.height-h,w-6,h)}}
+function fmt(s){if(!isFinite(s))return'00:00';s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function renderList(){$('count').textContent=songs.length?('• '+songs.length+' เพลง'):'';
+$('list').innerHTML=songs.length?songs.map((s,i)=>`<div class="${i==idx?'on':''}" onclick="play(${i})">${i==idx?'▶':'♪'} ${s.name}</div>`).join(''):'<small>ยังไม่มีเพลง</small>'}
+window.play=function(i){if(!songs.length)return;idx=(i+songs.length)%songs.length;initAudio();ctx.resume();
+audio.src=songs[idx].url;$('title').textContent=songs[idx].name.replace(/\.[^.]+$/,'');$('meta').textContent='ไฟล์ในเครื่อง • EQ ค่าเดิมที่ปรับไว้';
+audio.play();renderList()};
+$('file').onchange=e=>{[...e.target.files].forEach(f=>songs.push({name:f.name,url:URL.createObjectURL(f)}));renderList();if(idx<0&&songs.length)play(0)};
+$('play').onclick=()=>{if(!songs.length){$('file').click();return}initAudio();ctx.resume();audio.paused?audio.play():audio.pause()};
+audio.onplay=()=>{$('play').textContent='⏸';$('disc').style.animationPlayState='running'};
+audio.onpause=()=>{$('play').textContent='▶';$('disc').style.animationPlayState='paused'};
+audio.onended=()=>{if(repeat==2)play(idx);else if(shuffle)play(Math.floor(Math.random()*songs.length));else if(idx<songs.length-1||repeat==1)play(idx+1)};
+$('next').onclick=()=>play(shuffle?Math.floor(Math.random()*songs.length):idx+1);
+$('prev').onclick=()=>play(idx-1);
+$('shuffle').onclick=()=>{shuffle=!shuffle;$('shuffle').style.color=shuffle?'#00e5ff':'#fff'};
+$('repeat').onclick=()=>{repeat=(repeat+1)%3;$('repeat').textContent=repeat==2?'🔂':'🔁';$('repeat').style.color=repeat?'#00e5ff':'#fff'};
+audio.ontimeupdate=()=>{$('cur').textContent=fmt(audio.currentTime);$('dur').textContent=fmt(audio.duration);if(audio.duration)$('seek').value=audio.currentTime/audio.duration*100};
+$('seek').oninput=()=>{if(audio.duration)audio.currentTime=$('seek').value/100*audio.duration};
+$('vol').oninput=()=>{audio.volume=$('vol').value;$('volv').textContent=Math.round($('vol').value*100)+'%'};
+$('reset').onclick=()=>{gains=freqs.map(()=>0);save();buildEqUI();applyEq()};
+$('bypass').onclick=()=>{bypass=!bypass;applyEq();$('bypass').textContent=bypass?'EQ: ปิดอยู่':'EQ: เปิดอยู่';$('eqstate').textContent=bypass?'EQ ปิด (Bypass)':'EQ เปิดอยู่'};
+$('preamp').oninput=()=>{initAudio();pre.gain.value=Math.pow(10,$('preamp').value/20)};
+$('bal').oninput=()=>{initAudio();if(pan)pan.pan.value=$('bal').value};
+$('speed').oninput=()=>{audio.playbackRate=$('speed').value;$('speedbadge').textContent=(+$('speed').value).toFixed(2)+'x'};
+buildEqUI();draw();
+</script></body></html>
