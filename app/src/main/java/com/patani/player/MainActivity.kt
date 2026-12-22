@@ -10,6 +10,7 @@ class MainActivity:Activity(){
  companion object{var instance:MainActivity?=null}
  fun js(code:String){runOnUiThread{web.evaluateJavascript(code,null)}}
  inner class Bridge{
+  @JavascriptInterface fun songsJson():String=getSharedPreferences("p",MODE_PRIVATE).getString("songs","[]")?:"[]"
   @JavascriptInterface fun nowPlaying(title:String,playing:Boolean,pos:Long,dur:Long){
    getSharedPreferences("p",MODE_PRIVATE).edit().putString("title",title).putBoolean("playing",playing).putLong("pos",pos).putLong("dur",dur).apply()
    PataniWidget.refresh(this@MainActivity)
@@ -32,11 +33,26 @@ class MainActivity:Activity(){
   web.webViewClient=WebViewClient()
   setContentView(web)
   web.loadUrl("file:///android_asset/studio.html")}
- override fun onPause(){super.onPause()} // ไม่หยุด WebView เพลงเล่นพื้นหลังต่อ
+ override fun onPause(){super.onPause()}
+ override fun onDestroy(){if(instance==this)instance=null;super.onDestroy()} // ไม่หยุด WebView เพลงเล่นพื้นหลังต่อ
  override fun onActivityResult(r:Int,res:Int,data:Intent?){super.onActivityResult(r,res,data)
   if(r==42){val uris=mutableListOf<Uri>()
    data?.clipData?.let{c->for(i in 0 until c.itemCount)uris.add(c.getItemAt(i).uri)}
    if(uris.isEmpty())data?.data?.let{uris.add(it)}
-   uris.forEach{try{contentResolver.takePersistableUriPermission(it,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(e:Exception){}}
-   fileCb?.onReceiveValue(if(uris.isEmpty())null else uris.toTypedArray());fileCb=null}}
+   fileCb?.onReceiveValue(null);fileCb=null
+   if(uris.isNotEmpty())Thread{
+    val dir=java.io.File(filesDir,"songs");dir.mkdirs()
+    val prefs=getSharedPreferences("p",MODE_PRIVATE)
+    val arr=org.json.JSONArray(prefs.getString("songs","[]"))
+    val known=mutableSetOf<String>();for(i in 0 until arr.length())known.add(arr.getJSONObject(i).optString("url"))
+    uris.forEach{u->try{
+     var name="song.mp3";contentResolver.query(u,null,null,null,null)?.use{c->if(c.moveToFirst()){val i=c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);if(i>=0)name=c.getString(i)?:"song.mp3"}}
+     val out=java.io.File(dir,name.replace("/","_"))
+     if(!out.exists())contentResolver.openInputStream(u)?.use{inp->out.outputStream().use{inp.copyTo(it)}}
+     val url="file://"+out.absolutePath
+     if(url !in known){arr.put(org.json.JSONObject().put("name",name).put("url",url));known.add(url)}
+    }catch(e:Exception){}}
+    prefs.edit().putString("songs",arr.toString()).apply()
+    js("addNativeSongs("+arr.toString()+")")
+   }.start()}}
 }

@@ -170,7 +170,11 @@ $('bal').oninput=()=>{initAudio();if(pan)pan.pan.value=$('bal').value};
 $('speed').oninput=()=>{audio.playbackRate=$('speed').value;$('speedbadge').textContent=(+$('speed').value).toFixed(2)+'x'};
 function setTheme(t){document.body.dataset.t=t;localStorage.setItem('pataniTheme',t)}
 setTheme(localStorage.getItem('pataniTheme')||'A');
-window.togglePlay=()=>$('play').click();window.nextSong=()=>$('next').click();window.prevSong=()=>$('prev').click();
+window.togglePlay=()=>{if(!songs.length)return;initAudio();if(audio.paused){ctx.resume();audio.play()}else{audio.pause()}};
+window.nextSong=()=>$('next').click();window.prevSong=()=>$('prev').click();
+window.toggleShuffle=()=>$('shuffle').click();window.toggleRepeat=()=>$('repeat').click();
+window.addNativeSongs=function(list){let added=0;list.forEach(s=>{if(!songs.some(x=>x.url==s.url)){songs.push(s);added++}});renderList();if(idx<0&&songs.length){idx=0;$('title').textContent=songs[0].name.replace(/\.[^.]+$/,'')}};
+try{let saved=JSON.parse(Android.songsJson());if(saved.length)window.addNativeSongs(saved)}catch(e){}
 setInterval(()=>{if(!audio.paused&&audio.duration){try{Android.nowPlaying($('title').textContent,true,Math.floor(audio.currentTime*1000),Math.floor(audio.duration*1000))}catch(e){}}},1000);
 buildEqUI();draw();
 </script></body></html>

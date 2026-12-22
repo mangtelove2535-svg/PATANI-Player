@@ -12,7 +12,12 @@ class PataniWidget:AppWidgetProvider(){
   when(i.action){
    "com.patani.TOGGLE"->MainActivity.instance?.js("togglePlay()")?:openApp(c)
    "com.patani.NEXT"->MainActivity.instance?.js("nextSong()")?:openApp(c)
-   "com.patani.PREV"->MainActivity.instance?.js("prevSong()")?:openApp(c)}}
+   "com.patani.PREV"->MainActivity.instance?.js("prevSong()")?:openApp(c)
+   "com.patani.SHUFFLE"->MainActivity.instance?.js("toggleShuffle()")
+   "com.patani.REPEAT"->MainActivity.instance?.js("toggleRepeat()")
+   "com.patani.VOLUP"->vol(c,1)
+   "com.patani.VOLDOWN"->vol(c,-1)}}
+ fun vol(c:Context,d:Int){val am=c.getSystemService(android.media.AudioManager::class.java);am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,d,android.media.AudioManager.FLAG_SHOW_UI)}
  fun openApp(c:Context){c.startActivity(Intent(c,MainActivity::class.java).apply{addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)})}
  companion object{
   fun refresh(c:Context){val m=AppWidgetManager.getInstance(c)
@@ -25,10 +30,14 @@ class PataniWidget:AppWidgetProvider(){
    v.setTextViewText(R.id.wplay,if(prefs.getBoolean("playing",false))"⏸" else "▶")
    val pos=prefs.getLong("pos",0);val dur=prefs.getLong("dur",0)
    fun fmt(ms:Long):String{val s=ms/1000;return "%02d:%02d".format(s/60,s%60)}
-   v.setTextViewText(R.id.wcur,fmt(pos));v.setTextViewText(R.id.wdur,fmt(dur))
+   v.setTextViewText(R.id.wcur,fmt(pos)+" / "+fmt(dur))
    v.setProgressBar(R.id.wprog,1000,if(dur>0)(pos*1000/dur).toInt() else 0,false)
    v.setOnClickPendingIntent(R.id.wplay,pi(c,"com.patani.TOGGLE",11))
    v.setOnClickPendingIntent(R.id.wnext,pi(c,"com.patani.NEXT",12))
    v.setOnClickPendingIntent(R.id.wprev,pi(c,"com.patani.PREV",13))
+   v.setOnClickPendingIntent(R.id.wshuffle,pi(c,"com.patani.SHUFFLE",15))
+   v.setOnClickPendingIntent(R.id.wrepeat,pi(c,"com.patani.REPEAT",16))
+   v.setOnClickPendingIntent(R.id.wvolup,pi(c,"com.patani.VOLUP",17))
+   v.setOnClickPendingIntent(R.id.wvoldown,pi(c,"com.patani.VOLDOWN",18))
    v.setOnClickPendingIntent(R.id.wtitle,PendingIntent.getActivity(c,14,Intent(c,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
    m.updateAppWidget(id,v)}}}

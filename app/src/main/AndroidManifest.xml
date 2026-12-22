@@ -13,7 +13,7 @@
 <receiver android:name=".PataniWidget" android:exported="true" android:label="PATANI PLAYER">
 <intent-filter>
 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-<action android:name="com.patani.TOGGLE"/><action android:name="com.patani.NEXT"/><action android:name="com.patani.PREV"/>
+<action android:name="com.patani.TOGGLE"/><action android:name="com.patani.NEXT"/><action android:name="com.patani.PREV"/><action android:name="com.patani.SHUFFLE"/><action android:name="com.patani.REPEAT"/><action android:name="com.patani.VOLUP"/><action android:name="com.patani.VOLDOWN"/>
 </intent-filter>
 <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_patani_info"/>
 </receiver>
