@@ -52,7 +52,11 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 <small id="meta">กด เพิ่มไฟล์เพลง เลือก MP3 ในเครื่องได้หลายไฟล์</small>
 <div style="margin-top:8px"><span class="badge" id="eqstate">EQ เปิดอยู่</span> <span class="badge" style="color:#ffab00;border-color:#ffab0055" id="speedbadge">1.00x</span></div></div></div>
 <canvas id="viz" width="480" height="160" style="margin-top:14px"></canvas>
-<div class="row"><small id="cur">00:00</small><small>31Hz — 16kHz</small><small id="dur">00:00</small></div>
+<div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px">
+<button class="preset" onclick="cycleSpec('style')">🎛️ รูปแบบ: <span id="specStyleName"></span></button>
+<button class="preset" onclick="cycleSpec('color')">🎨 สี: <span id="specColorName"></span></button>
+<button class="preset" onclick="cycleSpec('bars')">▦ แท่ง: <span id="specBarsName"></span></button>
+</div><div class="row"><small id="cur">00:00</small><small>31Hz — 16kHz</small><small id="dur">00:00</small></div>
 <input id="seek" type="range" min="0" max="100" value="0" step="0.1">
 <div class="row" style="justify-content:center">
 <button id="shuffle">🔀</button><button id="prev">⏮</button><button id="play">▶</button><button id="next">⏭</button><button id="repeat">🔁</button></div>
@@ -84,13 +88,57 @@ document.querySelectorAll('#eq input').forEach(el=>el.oninput=()=>{let i=+el.dat
 $('presets').innerHTML=Object.keys(presets).map(n=>`<button class="preset" data-n="${n}">${n}</button>`).join('');
 document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{gains=[...presets[b.dataset.n]];save();buildEqUI();applyEq()});}
 function initAudio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();src=ctx.createMediaElementSource(audio);
-pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=128;
+pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=0.78;
 let node=src;filters=freqs.map((f,i)=>{let fl=ctx.createBiquadFilter();fl.type=i==0?'lowshelf':i==9?'highshelf':'peaking';fl.frequency.value=f;fl.Q.value=1.1;fl.gain.value=bypass?0:gains[i];node.connect(fl);node=fl;return fl});
 node.connect(pre);if(pan){pre.connect(pan);pan.connect(analyser)}else pre.connect(analyser);analyser.connect(ctx.destination);draw()}
 function applyEq(){filters.forEach((f,i)=>f.gain.value=bypass?0:gains[i])}
-let frame=0;function draw(){requestAnimationFrame(draw);if(++frame%2)return;let c=$('viz'),g=c.getContext('2d');g.fillStyle='#05070a';g.fillRect(0,0,c.width,c.height);if(!analyser)return;
-let d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);let n=32,w=c.width/n;
-for(let i=0;i<n;i++){let v=d[Math.floor(i*d.length/n*0.75)]/255,h=v*(c.height-20);g.fillStyle=v>.75?'#ffab00':'#00e5ff';g.fillRect(i*w+3,c.height-h,w-6,h)}}
+
+let specStyle=localStorage.getItem('specStyle')||'led';
+let specColor=localStorage.getItem('specColor')||'green';
+let specBars=+(localStorage.getItem('specBars')||32);
+let peaks=new Float32Array(64);
+const specStyles={led:'LED ชั้น ๆ',solid:'แท่งทึบ',mirror:'กระจกกลาง',wave:'เส้นคลื่น',dots:'จุดไฟ'};
+const specColors={green:['เขียวคลาสสิก',['#00e600','#7ee600','#e6e600','#ff9900','#ff4400']],
+patani:['PATANI ส้มมิ้นต์',['#2dd4bf','#7ee8c7','#ffd166','#ff8a1e','#ff5a1e']],
+cyan:['ฟ้าไซเบอร์',['#0066ff','#00aaff','#00e5ff','#7df9e8','#ffffff']],
+neon:['นีออนม่วง',['#6d28d9','#b45cff','#ff66cc','#ff66aa','#ffffff']],
+gold:['ทองหรู',['#8a6a2a','#c9973f','#e8b84b','#ffd98a','#fff2b0']],
+rainbow:['สายรุ้ง',null]};
+function specLabel(){$('specStyleName').textContent=specStyles[specStyle];$('specColorName').textContent=specColors[specColor][0];$('specBarsName').textContent=specBars}
+window.cycleSpec=function(k){
+ if(k=='style'){let a=Object.keys(specStyles);specStyle=a[(a.indexOf(specStyle)+1)%a.length];localStorage.setItem('specStyle',specStyle)}
+ if(k=='color'){let a=Object.keys(specColors);specColor=a[(a.indexOf(specColor)+1)%a.length];localStorage.setItem('specColor',specColor)}
+ if(k=='bars'){let a=[16,24,32,48];specBars=a[(a.indexOf(specBars)+1)%a.length];localStorage.setItem('specBars',specBars)}
+ specLabel()};
+function barColor(ratio,i,n){let pal=specColors[specColor][1];
+ if(!pal)return 'hsl('+(i/n*300)+',100%,'+(45+ratio*20)+'%)';
+ return pal[Math.min(pal.length-1,Math.floor(ratio*pal.length))]}
+let frame=0;
+function draw(){requestAnimationFrame(draw);
+ let c=$('viz'),g=c.getContext('2d');
+ g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+ if(!analyser)return;
+ let d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);
+ let n=specBars,w=c.width/n,H=c.height;
+ let vals=[];
+ for(let i=0;i<n;i++){let idx=Math.floor(Math.pow(i/n,1.6)*d.length*0.8);vals.push(d[idx]/255)}
+ for(let i=0;i<n;i++){if(vals[i]>peaks[i])peaks[i]=vals[i];else peaks[i]=Math.max(vals[i],peaks[i]-0.008)}
+ if(specStyle=='wave'){g.beginPath();g.lineWidth=3;g.strokeStyle=barColor(0.7,0,n);
+  for(let i=0;i<n;i++){let x=i*w+w/2,y=H-vals[i]*(H-16)-6;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  g.lineTo(c.width,H);g.lineTo(0,H);g.closePath();g.globalAlpha=0.25;g.fillStyle=barColor(0.4,0,n);g.fill();g.globalAlpha=1;return}
+ for(let i=0;i<n;i++){let v=vals[i],x=i*w+2,bw=w-4;
+  if(specStyle=='led'){let rows=24,rh=H/rows,lit=Math.round(v*rows);
+   for(let r=0;r<lit;r++){g.fillStyle=barColor(r/rows,i,n);g.fillRect(x,H-(r+1)*rh+1,bw,rh-2)}
+   let pr=Math.round(peaks[i]*rows);if(pr>0){g.fillStyle=barColor(pr/rows,i,n);g.fillRect(x,H-pr*rh+1,bw,3)}}
+  else if(specStyle=='solid'){let h=v*(H-14);g.fillStyle=barColor(v,i,n);g.fillRect(x,H-h,bw,h);
+   g.fillStyle=barColor(peaks[i],i,n);g.fillRect(x,H-peaks[i]*(H-14)-4,bw,3)}
+  else if(specStyle=='mirror'){let h=v*(H/2-8);g.fillStyle=barColor(v,i,n);
+   g.fillRect(x,H/2-h,bw,h);g.globalAlpha=0.45;g.fillRect(x,H/2,bw,h);g.globalAlpha=1}
+  else if(specStyle=='dots'){let rows=16,rh=H/rows,lit=Math.round(v*rows);
+   for(let r=0;r<lit;r++){g.fillStyle=barColor(r/rows,i,n);g.beginPath();
+    g.arc(x+bw/2,H-(r+0.5)*rh,Math.min(bw,rh)*0.36,0,7);g.fill()}}}}
+specLabel();
+
 function fmt(s){if(!isFinite(s))return'00:00';s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function renderList(){$('count').textContent=songs.length?('• '+songs.length+' เพลง'):'';
 $('list').innerHTML=songs.length?songs.map((s,i)=>`<div class="${i==idx?'on':''}" onclick="play(${i})">${i==idx?'▶':'♪'} ${s.name}</div>`).join(''):'<small>ยังไม่มีเพลง</small>'}
