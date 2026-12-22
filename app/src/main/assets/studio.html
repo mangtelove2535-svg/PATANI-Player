@@ -35,6 +35,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 .preset.on{background:var(--acc)}
 #list div.on{color:var(--acc)}
 .tbtn{width:44px;height:36px;border-radius:10px;font-weight:800}
+.specOn{background:#ff8a1e!important;color:#000!important;font-weight:bold}
 </style></head><body>
 <div class="card row"><div><h1>🎚️ PATANI PLAYER <span class="badge">STUDIO HI-FI</span></h1><small>Web Audio • 10-Band Equalizer • ค่า EQ จำอัตโนมัติ</small></div>
 <div class="row" style="justify-content:flex-start;gap:6px">
@@ -53,7 +54,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 <div style="margin-top:8px"><span class="badge" id="eqstate">EQ เปิดอยู่</span> <span class="badge" style="color:#ffab00;border-color:#ffab0055" id="speedbadge">1.00x</span></div></div></div>
 <canvas id="viz" width="360" height="120" style="margin-top:14px"></canvas>
 <div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px">
-<button class="preset" onclick="setSpecStyle('led')">LED</button><button class="preset" onclick="setSpecStyle('solid')">แท่ง</button><button class="preset" onclick="setSpecStyle('mirror')">กระจก</button><button class="preset" onclick="setSpecStyle('wave')">คลื่น</button><button class="preset" onclick="setSpecStyle('dots')">จุดไฟ</button>
+<button class="preset" id="specbtn-led" onclick="setSpecStyle('led')">LED</button><button class="preset" id="specbtn-solid" onclick="setSpecStyle('solid')">แท่ง</button><button class="preset" id="specbtn-mirror" onclick="setSpecStyle('mirror')">กระจก</button><button class="preset" id="specbtn-wave" onclick="setSpecStyle('wave')">คลื่น</button><button class="preset" id="specbtn-dots" onclick="setSpecStyle('dots')">จุดไฟ</button>
 <button class="preset" onclick="cycleSpec('color')">🎨 สี: <span id="specColorName"></span></button>
 <button class="preset" onclick="cycleSpec('bars')">▦ แท่ง: <span id="specBarsName"></span></button>
 </div><div class="row"><small id="cur">00:00</small><small>31Hz — 16kHz</small><small id="dur">00:00</small></div>
@@ -104,8 +105,10 @@ cyan:['ฟ้าไซเบอร์',['#0066ff','#00aaff','#00e5ff','#7df9e8',
 neon:['นีออนม่วง',['#6d28d9','#b45cff','#ff66cc','#ff66aa','#ffffff']],
 gold:['ทองหรู',['#8a6a2a','#c9973f','#e8b84b','#ffd98a','#fff2b0']],
 rainbow:['สายรุ้ง',null]};
-function specLabel(){$('specColorName').textContent=specColors[specColor][0];$('specBarsName').textContent=specBars}
-window.setSpecStyle=function(s){specStyle=s;localStorage.setItem('specStyle',s);specLabel()};
+function specLabel(){$('specColorName').textContent=specColors[specColor][0];$('specBarsName').textContent=specBars;
+ ['led','solid','mirror','wave','dots'].forEach(s=>{let b=$('specbtn-'+s);if(b)b.classList.toggle('specOn',s==specStyle)})}
+window.setSpecStyle=function(s){specStyle=s;window.__specStyle=s;try{localStorage.setItem('specStyle',s)}catch(e){}specLabel()};
+document.addEventListener('click',function(e){let b=e.target.closest('[id^="specbtn-"]');if(b)window.setSpecStyle(b.id.replace('specbtn-',''))});
 window.cycleSpec=function(k){
  if(k=='style'){let a=Object.keys(specStyles);specStyle=a[(a.indexOf(specStyle)+1)%a.length];localStorage.setItem('specStyle',specStyle)}
  if(k=='color'){let a=Object.keys(specColors);specColor=a[(a.indexOf(specColor)+1)%a.length];localStorage.setItem('specColor',specColor)}
@@ -122,23 +125,25 @@ function draw(){requestAnimationFrame(draw);if(++frame%2)return;
  let d=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(d);
  let n=specBars,w=c.width/n,H=c.height;
  let vals=[];
- for(let i=0;i<n;i++){let idx=Math.floor(Math.pow(i/n,1.6)*d.length*0.8);vals.push(d[idx]/255)}
+ for(let i=0;i<n;i++){let idx=Math.floor(Math.pow(i/n,1.6)*d.length*0.8);vals.push(Math.pow(d[idx]/255,1.35)*0.92)}
  for(let i=0;i<n;i++){if(vals[i]>peaks[i])peaks[i]=vals[i];else peaks[i]=Math.max(vals[i],peaks[i]-0.008)}
- if(specStyle=='wave'){g.beginPath();g.lineWidth=3;g.strokeStyle=barColor(0.7,0,n);
+ let curStyle=window.__specStyle||specStyle;
+ if(curStyle=='wave'){g.beginPath();g.lineWidth=3;g.strokeStyle=barColor(0.7,0,n);
   for(let i=0;i<n;i++){let x=i*w+w/2,y=H-vals[i]*(H-16)-6;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
   g.lineTo(c.width,H);g.lineTo(0,H);g.closePath();g.globalAlpha=0.25;g.fillStyle=barColor(0.4,0,n);g.fill();g.globalAlpha=1;return}
  for(let i=0;i<n;i++){let v=vals[i],x=i*w+2,bw=w-4;
-  if(specStyle=='led'){let rows=16,rh=H/rows,lit=Math.round(v*rows);
+  if(curStyle=='led'){let rows=16,rh=H/rows,lit=Math.round(v*rows);
    for(let r=0;r<lit;r++){g.fillStyle=barColor(r/rows,i,n);g.fillRect(x,H-(r+1)*rh+1,bw,rh-2)}
    let pr=Math.round(peaks[i]*rows);if(pr>0){g.fillStyle=barColor(pr/rows,i,n);g.fillRect(x,H-pr*rh+1,bw,3)}}
-  else if(specStyle=='solid'){let h=v*(H-14);g.fillStyle=barColor(v,i,n);g.fillRect(x,H-h,bw,h);
+  else if(curStyle=='solid'){let h=v*(H-14);g.fillStyle=barColor(v,i,n);g.fillRect(x,H-h,bw,h);
    g.fillStyle=barColor(peaks[i],i,n);g.fillRect(x,H-peaks[i]*(H-14)-4,bw,3)}
-  else if(specStyle=='mirror'){let h=v*(H/2-8);g.fillStyle=barColor(v,i,n);
+  else if(curStyle=='mirror'){let h=v*(H/2-8);g.fillStyle=barColor(v,i,n);
    g.fillRect(x,H/2-h,bw,h);g.globalAlpha=0.45;g.fillRect(x,H/2,bw,h);g.globalAlpha=1}
-  else if(specStyle=='dots'){let rows=16,rh=H/rows,lit=Math.round(v*rows);
+  else if(curStyle=='dots'){let rows=16,rh=H/rows,lit=Math.round(v*rows);
    for(let r=0;r<lit;r++){g.fillStyle=barColor(r/rows,i,n);g.beginPath();
     g.arc(x+bw/2,H-(r+0.5)*rh,Math.min(bw,rh)*0.36,0,7);g.fill()}}}}
 specLabel();
+$('viz').addEventListener('click',()=>{let a=['led','solid','mirror','wave','dots'];window.setSpecStyle(a[(a.indexOf(window.__specStyle||specStyle)+1)%a.length])});
 
 function fmt(s){if(!isFinite(s))return'00:00';s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function renderList(){$('count').textContent=songs.length?('• '+songs.length+' เพลง'):'';
