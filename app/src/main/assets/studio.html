@@ -152,7 +152,7 @@ window.play=function(i){if(!songs.length)return;idx=(i+songs.length)%songs.lengt
 audio.src=songs[idx].url;$('title').textContent=songs[idx].name.replace(/\.[^.]+$/,'');$('meta').textContent='ไฟล์ในเครื่อง • EQ ค่าเดิมที่ปรับไว้';
 audio.play();renderList()};
 $('file').onchange=e=>{[...e.target.files].forEach(f=>songs.push({name:f.name,url:URL.createObjectURL(f)}));renderList();if(idx<0&&songs.length)play(0)};
-$('play').onclick=()=>{if(!songs.length){$('file').click();return}initAudio();ctx.resume();audio.paused?audio.play():audio.pause()};
+$('play').onclick=()=>{if(!songs.length){$('file').click();return}window.togglePlay()};
 audio.onplay=()=>{try{Android.nowPlaying($('title').textContent,true,Math.floor(audio.currentTime*1000),Math.floor((audio.duration||0)*1000))}catch(e){}$('play').textContent='⏸';$('disc').style.animationPlayState='running'};
 audio.onpause=()=>{try{Android.nowPlaying($('title').textContent,false,Math.floor(audio.currentTime*1000),Math.floor((audio.duration||0)*1000))}catch(e){}$('play').textContent='▶';$('disc').style.animationPlayState='paused'};
 audio.onended=()=>{if(repeat==2)play(idx);else if(shuffle)play(Math.floor(Math.random()*songs.length));else if(idx<songs.length-1||repeat==1)play(idx+1)};
@@ -170,10 +170,10 @@ $('bal').oninput=()=>{initAudio();if(pan)pan.pan.value=$('bal').value};
 $('speed').oninput=()=>{audio.playbackRate=$('speed').value;$('speedbadge').textContent=(+$('speed').value).toFixed(2)+'x'};
 function setTheme(t){document.body.dataset.t=t;localStorage.setItem('pataniTheme',t)}
 setTheme(localStorage.getItem('pataniTheme')||'A');
-window.togglePlay=()=>{if(!songs.length)return;initAudio();if(audio.paused){ctx.resume();audio.play()}else{audio.pause()}};
+window.togglePlay=()=>{if(!songs.length)return;initAudio();if(audio.paused){ctx.resume();audio.play()}else{audio.pause();if(ctx)ctx.suspend()}};
 window.nextSong=()=>$('next').click();window.prevSong=()=>$('prev').click();
 window.toggleShuffle=()=>$('shuffle').click();window.toggleRepeat=()=>$('repeat').click();
-window.addNativeSongs=function(list){let added=0;list.forEach(s=>{if(!songs.some(x=>x.url==s.url)){songs.push(s);added++}});renderList();if(idx<0&&songs.length){idx=0;$('title').textContent=songs[0].name.replace(/\.[^.]+$/,'')}};
+window.addNativeSongs=function(list){let added=0;list.forEach(s=>{let u=s.url;if(u.startsWith('file://'))u='https://patani.local/song/'+encodeURIComponent(u.split('/').pop());if(!songs.some(x=>x.url==u)){songs.push({name:s.name,url:u});added++}});renderList();if(idx<0&&songs.length){idx=0;$('title').textContent=songs[0].name.replace(/\.[^.]+$/,'')}};
 try{let saved=JSON.parse(Android.songsJson());if(saved.length)window.addNativeSongs(saved)}catch(e){}
 setInterval(()=>{if(!audio.paused&&audio.duration){try{Android.nowPlaying($('title').textContent,true,Math.floor(audio.currentTime*1000),Math.floor(audio.duration*1000))}catch(e){}}},1000);
 buildEqUI();draw();

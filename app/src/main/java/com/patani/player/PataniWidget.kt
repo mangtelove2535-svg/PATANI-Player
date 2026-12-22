@@ -22,7 +22,7 @@ class PataniWidget:AppWidgetProvider(){
  companion object{
   fun refresh(c:Context){val m=AppWidgetManager.getInstance(c)
    m.getAppWidgetIds(ComponentName(c,PataniWidget::class.java)).forEach{update(c,m,it)}}
-  fun pi(c:Context,a:String,code:Int)=PendingIntent.getBroadcast(c,code,Intent(a).setPackage(c.packageName),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  fun pi(c:Context,a:String,code:Int)=PendingIntent.getBroadcast(c,code,Intent(a).setComponent(ComponentName(c,PataniWidget::class.java)),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   fun update(c:Context,m:AppWidgetManager,id:Int){
    val v=RemoteViews(c.packageName,R.layout.widget_patani)
    val prefs=c.getSharedPreferences("p",Context.MODE_PRIVATE)

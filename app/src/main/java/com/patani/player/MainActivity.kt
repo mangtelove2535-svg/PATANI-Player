@@ -30,7 +30,15 @@ class MainActivity:Activity(){
     fileCb?.onReceiveValue(null);fileCb=cb
     val i=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{type="audio/*";addCategory(Intent.CATEGORY_OPENABLE);putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true)}
     startActivityForResult(i,42);return true}}
-  web.webViewClient=WebViewClient()
+  web.webViewClient=object:WebViewClient(){
+   override fun shouldInterceptRequest(w:WebView?,req:WebResourceRequest?):WebResourceResponse?{
+    val u=req?.url?.toString()?:""
+    if(u.startsWith("https://patani.local/song/")){
+     try{val name=Uri.decode(u.removePrefix("https://patani.local/song/"))
+      val f=java.io.File(java.io.File(filesDir,"songs"),name)
+      if(f.exists())return WebResourceResponse("audio/mpeg","UTF-8",f.inputStream())
+     }catch(e:Exception){}}
+    return null}}
   setContentView(web)
   web.loadUrl("file:///android_asset/studio.html")}
  override fun onPause(){super.onPause()}
