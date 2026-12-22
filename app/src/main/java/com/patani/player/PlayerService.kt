@@ -32,10 +32,12 @@ class PlayerService:Service(){
   val prefs=getSharedPreferences("p",MODE_PRIVATE)
   val title=intent?.getStringExtra("title")?:prefs.getString("title","PATANI PLAYER")?:"PATANI PLAYER"
   val playing=intent?.getBooleanExtra("playing",prefs.getBoolean("playing",false))?:false
-  session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title).putString(MediaMetadata.METADATA_KEY_ARTIST,"PATANI PLAYER").build())
+  val pos=intent?.getLongExtra("pos",prefs.getLong("pos",0))?:0
+  val dur=intent?.getLongExtra("dur",prefs.getLong("dur",0))?:0
+  session?.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title).putString(MediaMetadata.METADATA_KEY_ARTIST,"PATANI PLAYER").putLong(MediaMetadata.METADATA_KEY_DURATION,dur).build())
   session?.setPlaybackState(PlaybackState.Builder()
    .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
-   .setState(if(playing)PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,0,1f).build())
+   .setState(if(playing)PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,pos,if(playing)1f else 0f).build())
   if(playing){if(wake?.isHeld!=true)wake?.acquire(4*60*60*1000L)}else if(wake?.isHeld==true)wake?.release()
   val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   val n=Notification.Builder(this,"play")

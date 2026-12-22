@@ -10,13 +10,14 @@ class MainActivity:Activity(){
  companion object{var instance:MainActivity?=null}
  fun js(code:String){runOnUiThread{web.evaluateJavascript(code,null)}}
  inner class Bridge{
-  @JavascriptInterface fun nowPlaying(title:String,playing:Boolean){
-   getSharedPreferences("p",MODE_PRIVATE).edit().putString("title",title).putBoolean("playing",playing).apply()
+  @JavascriptInterface fun nowPlaying(title:String,playing:Boolean,pos:Long,dur:Long){
+   getSharedPreferences("p",MODE_PRIVATE).edit().putString("title",title).putBoolean("playing",playing).putLong("pos",pos).putLong("dur",dur).apply()
    PataniWidget.refresh(this@MainActivity)
-   val i=Intent(this@MainActivity,PlayerService::class.java).apply{action="UPDATE";putExtra("title",title);putExtra("playing",playing)}
+   val i=Intent(this@MainActivity,PlayerService::class.java).apply{action="UPDATE";putExtra("title",title);putExtra("playing",playing);putExtra("pos",pos);putExtra("dur",dur)}
    try{startForegroundService(i)}catch(e:Exception){try{startService(i)}catch(e2:Exception){}}}}
  override fun onCreate(b:Bundle?){super.onCreate(b);instance=this
   try{requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"),5)}catch(e:Exception){}
+  try{val pm=getSystemService(android.os.PowerManager::class.java);if(!pm.isIgnoringBatteryOptimizations(packageName))startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+packageName)))}catch(e:Exception){}
   web=WebView(this)
   web.settings.javaScriptEnabled=true
   web.settings.domStorageEnabled=true

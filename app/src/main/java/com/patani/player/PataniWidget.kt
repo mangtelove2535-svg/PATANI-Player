@@ -23,6 +23,10 @@ class PataniWidget:AppWidgetProvider(){
    val prefs=c.getSharedPreferences("p",Context.MODE_PRIVATE)
    v.setTextViewText(R.id.wtitle,prefs.getString("title","PATANI PLAYER"))
    v.setTextViewText(R.id.wplay,if(prefs.getBoolean("playing",false))"⏸" else "▶")
+   val pos=prefs.getLong("pos",0);val dur=prefs.getLong("dur",0)
+   fun fmt(ms:Long):String{val s=ms/1000;return "%02d:%02d".format(s/60,s%60)}
+   v.setTextViewText(R.id.wcur,fmt(pos));v.setTextViewText(R.id.wdur,fmt(dur))
+   v.setProgressBar(R.id.wprog,1000,if(dur>0)(pos*1000/dur).toInt() else 0,false)
    v.setOnClickPendingIntent(R.id.wplay,pi(c,"com.patani.TOGGLE",11))
    v.setOnClickPendingIntent(R.id.wnext,pi(c,"com.patani.NEXT",12))
    v.setOnClickPendingIntent(R.id.wprev,pi(c,"com.patani.PREV",13))

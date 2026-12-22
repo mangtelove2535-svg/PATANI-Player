@@ -2,12 +2,12 @@
 <title>PATANI Studio Hi-Fi</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#e2e8f0;font-family:sans-serif;padding:14px;background-image:radial-gradient(circle at 15% 40%,rgba(0,229,255,.08),transparent 35%),radial-gradient(circle at 85% 20%,rgba(255,171,0,.08),transparent 35%)}
-.card{background:rgba(20,23,29,.92);border:1px solid #262b36;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.card{background:rgba(20,23,29,.92);border:1px solid #262b36;border-radius:18px;padding:16px;margin-bottom:14px;}
 h1{font-size:20px;margin:0;color:#fff}.badge{font-size:10px;color:#00e5ff;border:1px solid #00e5ff55;border-radius:99px;padding:2px 8px}
 button{background:#1b1f27;color:#fff;border:1px solid #262b36;border-radius:12px;padding:10px 14px;font-size:14px}button:active{transform:scale(.96)}
-#play{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#0891b2);color:#04121a;font-size:24px;box-shadow:0 0 18px rgba(0,229,255,.5)}
+#play{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#22d3ee,#0891b2);color:#04121a;font-size:24px;}
 .row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
-#disc{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#ffab00 0 18%,#1e293b 19% 45%,#090d16 70%);border:2px solid #334155;animation:spin 14s linear infinite;animation-play-state:paused;flex:none}
+#disc{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#ffab00 0 18%,#1e293b 19% 45%,#090d16 70%);border:2px solid #334155;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 canvas{width:100%;height:150px;background:#0009;border:1px solid #262b36;border-radius:14px}
 input[type=range]{accent-color:#00e5ff;width:100%}
@@ -51,9 +51,9 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 <div style="min-width:0;flex:1"><div id="title" style="font-size:19px;font-weight:700;color:#fff">ยังไม่ได้เลือกเพลง</div>
 <small id="meta">กด เพิ่มไฟล์เพลง เลือก MP3 ในเครื่องได้หลายไฟล์</small>
 <div style="margin-top:8px"><span class="badge" id="eqstate">EQ เปิดอยู่</span> <span class="badge" style="color:#ffab00;border-color:#ffab0055" id="speedbadge">1.00x</span></div></div></div>
-<canvas id="viz" width="480" height="160" style="margin-top:14px"></canvas>
+<canvas id="viz" width="360" height="120" style="margin-top:14px"></canvas>
 <div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px">
-<button class="preset" onclick="cycleSpec('style')">🎛️ รูปแบบ: <span id="specStyleName"></span></button>
+<button class="preset" onclick="setSpecStyle('led')">LED</button><button class="preset" onclick="setSpecStyle('solid')">แท่ง</button><button class="preset" onclick="setSpecStyle('mirror')">กระจก</button><button class="preset" onclick="setSpecStyle('wave')">คลื่น</button><button class="preset" onclick="setSpecStyle('dots')">จุดไฟ</button>
 <button class="preset" onclick="cycleSpec('color')">🎨 สี: <span id="specColorName"></span></button>
 <button class="preset" onclick="cycleSpec('bars')">▦ แท่ง: <span id="specBarsName"></span></button>
 </div><div class="row"><small id="cur">00:00</small><small>31Hz — 16kHz</small><small id="dur">00:00</small></div>
@@ -88,7 +88,7 @@ document.querySelectorAll('#eq input').forEach(el=>el.oninput=()=>{let i=+el.dat
 $('presets').innerHTML=Object.keys(presets).map(n=>`<button class="preset" data-n="${n}">${n}</button>`).join('');
 document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{gains=[...presets[b.dataset.n]];save();buildEqUI();applyEq()});}
 function initAudio(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();src=ctx.createMediaElementSource(audio);
-pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=0.78;
+pre=ctx.createGain();pan=ctx.createStereoPanner?ctx.createStereoPanner():null;analyser=ctx.createAnalyser();analyser.fftSize=128;analyser.smoothingTimeConstant=0.85;
 let node=src;filters=freqs.map((f,i)=>{let fl=ctx.createBiquadFilter();fl.type=i==0?'lowshelf':i==9?'highshelf':'peaking';fl.frequency.value=f;fl.Q.value=1.1;fl.gain.value=bypass?0:gains[i];node.connect(fl);node=fl;return fl});
 node.connect(pre);if(pan){pre.connect(pan);pan.connect(analyser)}else pre.connect(analyser);analyser.connect(ctx.destination);draw()}
 function applyEq(){filters.forEach((f,i)=>f.gain.value=bypass?0:gains[i])}
@@ -104,7 +104,8 @@ cyan:['ฟ้าไซเบอร์',['#0066ff','#00aaff','#00e5ff','#7df9e8',
 neon:['นีออนม่วง',['#6d28d9','#b45cff','#ff66cc','#ff66aa','#ffffff']],
 gold:['ทองหรู',['#8a6a2a','#c9973f','#e8b84b','#ffd98a','#fff2b0']],
 rainbow:['สายรุ้ง',null]};
-function specLabel(){$('specStyleName').textContent=specStyles[specStyle];$('specColorName').textContent=specColors[specColor][0];$('specBarsName').textContent=specBars}
+function specLabel(){$('specColorName').textContent=specColors[specColor][0];$('specBarsName').textContent=specBars}
+window.setSpecStyle=function(s){specStyle=s;localStorage.setItem('specStyle',s);specLabel()};
 window.cycleSpec=function(k){
  if(k=='style'){let a=Object.keys(specStyles);specStyle=a[(a.indexOf(specStyle)+1)%a.length];localStorage.setItem('specStyle',specStyle)}
  if(k=='color'){let a=Object.keys(specColors);specColor=a[(a.indexOf(specColor)+1)%a.length];localStorage.setItem('specColor',specColor)}
@@ -114,7 +115,7 @@ function barColor(ratio,i,n){let pal=specColors[specColor][1];
  if(!pal)return 'hsl('+(i/n*300)+',100%,'+(45+ratio*20)+'%)';
  return pal[Math.min(pal.length-1,Math.floor(ratio*pal.length))]}
 let frame=0;
-function draw(){requestAnimationFrame(draw);
+function draw(){requestAnimationFrame(draw);if(++frame%2)return;
  let c=$('viz'),g=c.getContext('2d');
  g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
  if(!analyser)return;
@@ -127,7 +128,7 @@ function draw(){requestAnimationFrame(draw);
   for(let i=0;i<n;i++){let x=i*w+w/2,y=H-vals[i]*(H-16)-6;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
   g.lineTo(c.width,H);g.lineTo(0,H);g.closePath();g.globalAlpha=0.25;g.fillStyle=barColor(0.4,0,n);g.fill();g.globalAlpha=1;return}
  for(let i=0;i<n;i++){let v=vals[i],x=i*w+2,bw=w-4;
-  if(specStyle=='led'){let rows=24,rh=H/rows,lit=Math.round(v*rows);
+  if(specStyle=='led'){let rows=16,rh=H/rows,lit=Math.round(v*rows);
    for(let r=0;r<lit;r++){g.fillStyle=barColor(r/rows,i,n);g.fillRect(x,H-(r+1)*rh+1,bw,rh-2)}
    let pr=Math.round(peaks[i]*rows);if(pr>0){g.fillStyle=barColor(pr/rows,i,n);g.fillRect(x,H-pr*rh+1,bw,3)}}
   else if(specStyle=='solid'){let h=v*(H-14);g.fillStyle=barColor(v,i,n);g.fillRect(x,H-h,bw,h);
@@ -147,8 +148,8 @@ audio.src=songs[idx].url;$('title').textContent=songs[idx].name.replace(/\.[^.]+
 audio.play();renderList()};
 $('file').onchange=e=>{[...e.target.files].forEach(f=>songs.push({name:f.name,url:URL.createObjectURL(f)}));renderList();if(idx<0&&songs.length)play(0)};
 $('play').onclick=()=>{if(!songs.length){$('file').click();return}initAudio();ctx.resume();audio.paused?audio.play():audio.pause()};
-audio.onplay=()=>{try{Android.nowPlaying($('title').textContent,true)}catch(e){}$('play').textContent='⏸';$('disc').style.animationPlayState='running'};
-audio.onpause=()=>{try{Android.nowPlaying($('title').textContent,false)}catch(e){}$('play').textContent='▶';$('disc').style.animationPlayState='paused'};
+audio.onplay=()=>{try{Android.nowPlaying($('title').textContent,true,Math.floor(audio.currentTime*1000),Math.floor((audio.duration||0)*1000))}catch(e){}$('play').textContent='⏸';$('disc').style.animationPlayState='running'};
+audio.onpause=()=>{try{Android.nowPlaying($('title').textContent,false,Math.floor(audio.currentTime*1000),Math.floor((audio.duration||0)*1000))}catch(e){}$('play').textContent='▶';$('disc').style.animationPlayState='paused'};
 audio.onended=()=>{if(repeat==2)play(idx);else if(shuffle)play(Math.floor(Math.random()*songs.length));else if(idx<songs.length-1||repeat==1)play(idx+1)};
 $('next').onclick=()=>play(shuffle?Math.floor(Math.random()*songs.length):idx+1);
 $('prev').onclick=()=>play(idx-1);
@@ -165,5 +166,6 @@ $('speed').oninput=()=>{audio.playbackRate=$('speed').value;$('speedbadge').text
 function setTheme(t){document.body.dataset.t=t;localStorage.setItem('pataniTheme',t)}
 setTheme(localStorage.getItem('pataniTheme')||'A');
 window.togglePlay=()=>$('play').click();window.nextSong=()=>$('next').click();window.prevSong=()=>$('prev').click();
+setInterval(()=>{if(!audio.paused&&audio.duration){try{Android.nowPlaying($('title').textContent,true,Math.floor(audio.currentTime*1000),Math.floor(audio.duration*1000))}catch(e){}}},1000);
 buildEqUI();draw();
 </script></body></html>
